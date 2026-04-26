@@ -8,7 +8,7 @@
 </template>
 
 <script setup>
-import { ref, onMounted, onUnmounted, watch } from 'vue'
+import { ref, onMounted, onUnmounted, watch, nextTick } from 'vue'
 import { ZONE_TYPES, RESOURCE_TYPES } from '../game/WorldMap.js'
 
 const props = defineProps({
@@ -36,16 +36,51 @@ const canvasHeight = 600
 let ctx = null
 let animationFrame = null
 let keysPressed = new Set()
+let isLoopRunning = false
 
 const emit = defineEmits(['move', 'gather', 'sleep'])
 
-onMounted(() => {
+function initCanvas() {
   if (canvas.value) {
     ctx = canvas.value.getContext('2d')
-    startGameLoop()
-    window.addEventListener('keydown', handleKeyDown)
-    window.addEventListener('keyup', handleKeyUp)
+    if (!ctx) {
+      console.error('Failed to get canvas 2D context')
+      return false
+    }
+    ctx.imageSmoothingEnabled = false
+    return true
   }
+  return false
+}
+
+function canRender() {
+  return ctx && 
+         props.worldMap && 
+         props.player && 
+         props.dayNightCycle &&
+         props.worldMap.zones &&
+         props.worldMap.resourcePoints
+}
+
+onMounted(async () => {
+  await nextTick()
+  
+  if (!initCanvas()) {
+    console.error('Canvas initialization failed')
+    return
+  }
+  
+  window.addEventListener('keydown', handleKeyDown)
+  window.addEventListener('keyup', handleKeyUp)
+  
+  const checkAndStart = () => {
+    if (canRender()) {
+      startGameLoop()
+    } else {
+      setTimeout(checkAndStart, 100)
+    }
+  }
+  checkAndStart()
 })
 
 onUnmounted(() => {
@@ -71,55 +106,64 @@ function handleKeyUp(e) {
   keysPressed.delete(e.key.toLowerCase())
 }
 
+function handleInput() {
+  if (!props.player || props.player.isGathering) return
+  
+  if (keysPressed.has('w') || keysPressed.has('arrowup')) {
+    emit('move', 'up')
+  }
+  if (keysPressed.has('s') || keysPressed.has('arrowdown')) {
+    emit('move', 'down')
+  }
+  if (keysPressed.has('a') || keysPressed.has('arrowleft')) {
+    emit('move', 'left')
+  }
+  if (keysPressed.has('d') || keysPressed.has('arrowright')) {
+    emit('move', 'right')
+  }
+}
+
 function startGameLoop() {
+  if (isLoopRunning) return
+  isLoopRunning = true
+  
   function gameLoop() {
-    handleInput()
-    render()
+    if (!isLoopRunning) return
+    
+    if (canRender() && !props.gameState.isPaused) {
+      handleInput()
+      render()
+    }
+    
     animationFrame = requestAnimationFrame(gameLoop)
   }
   gameLoop()
 }
 
 function stopGameLoop() {
+  isLoopRunning = false
   if (animationFrame) {
     cancelAnimationFrame(animationFrame)
-  }
-}
-
-function handleInput() {
-  if (props.player.isGathering) return
-  
-  let moved = false
-  if (keysPressed.has('w') || keysPressed.has('arrowup')) {
-    emit('move', 'up')
-    moved = true
-  }
-  if (keysPressed.has('s') || keysPressed.has('arrowdown')) {
-    emit('move', 'down')
-    moved = true
-  }
-  if (keysPressed.has('a') || keysPressed.has('arrowleft')) {
-    emit('move', 'left')
-    moved = true
-  }
-  if (keysPressed.has('d') || keysPressed.has('arrowright')) {
-    emit('move', 'right')
-    moved = true
+    animationFrame = null
   }
 }
 
 function render() {
-  if (!ctx) return
+  if (!canRender()) return
   
   ctx.fillStyle = '#1a1a2e'
   ctx.fillRect(0, 0, canvasWidth, canvasHeight)
   
-  renderZones()
-  renderResourcePoints()
-  renderFog()
-  renderPlayer()
-  renderGatheringProgress()
-  renderTimeIndicator()
+  try {
+    renderZones()
+    renderResourcePoints()
+    renderFog()
+    renderPlayer()
+    renderGatheringProgress()
+    renderTimeIndicator()
+  } catch (e) {
+    console.error('Render error:', e)
+  }
 }
 
 function renderZones() {

@@ -44,14 +44,44 @@ import { ExploreSystem } from './game/ExploreSystem.js'
 import { EventEngine } from './game/EventEngine.js'
 import { DayNightCycle } from './game/DayNightCycle.js'
 
-const worldMap = ref(null)
-const survivalStats = ref(null)
-const inventory = ref(null)
-const player = ref(null)
-const craftingSystem = ref(null)
-const exploreSystem = ref(null)
-const eventEngine = ref(null)
-const dayNightCycle = ref(null)
+function initGameData() {
+  const wm = new WorldMap()
+  const ss = new SurvivalStats()
+  const inv = new Inventory(20)
+  const p = new Player()
+  const cs = new CraftingSystem()
+  const es = new ExploreSystem()
+  const ee = new EventEngine()
+  const dnc = new DayNightCycle()
+
+  inv.addItem('wood', 5)
+  inv.addItem('stone', 3)
+  inv.addItem('stone_axe', 1)
+
+  ee.generateWeather()
+
+  return {
+    worldMap: wm,
+    survivalStats: ss,
+    inventory: inv,
+    player: p,
+    craftingSystem: cs,
+    exploreSystem: es,
+    eventEngine: ee,
+    dayNightCycle: dnc
+  }
+}
+
+const initialData = initGameData()
+
+const worldMap = ref(initialData.worldMap)
+const survivalStats = ref(initialData.survivalStats)
+const inventory = ref(initialData.inventory)
+const player = ref(initialData.player)
+const craftingSystem = ref(initialData.craftingSystem)
+const exploreSystem = ref(initialData.exploreSystem)
+const eventEngine = ref(initialData.eventEngine)
+const dayNightCycle = ref(initialData.dayNightCycle)
 
 const gameState = reactive({
   isPaused: false,
@@ -72,20 +102,15 @@ let gameLoopInterval = null
 let moveCooldown = false
 
 function initGame() {
-  worldMap.value = new WorldMap()
-  survivalStats.value = new SurvivalStats()
-  inventory.value = new Inventory(20)
-  player.value = new Player()
-  craftingSystem.value = new CraftingSystem()
-  exploreSystem.value = new ExploreSystem()
-  eventEngine.value = new EventEngine()
-  dayNightCycle.value = new DayNightCycle()
-
-  inventory.value.addItem('wood', 5)
-  inventory.value.addItem('stone', 3)
-  inventory.value.addItem('stone_axe', 1)
-
-  eventEngine.value.generateWeather()
+  const newData = initGameData()
+  worldMap.value = newData.worldMap
+  survivalStats.value = newData.survivalStats
+  inventory.value = newData.inventory
+  player.value = newData.player
+  craftingSystem.value = newData.craftingSystem
+  exploreSystem.value = newData.exploreSystem
+  eventEngine.value = newData.eventEngine
+  dayNightCycle.value = newData.dayNightCycle
 
   resetDailyData()
   gameState.isGameOver = false
