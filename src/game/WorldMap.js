@@ -17,7 +17,7 @@ const ZONE_CONFIG = {
   },
   [ZONE_TYPES.STREAM]: {
     name: '溪流',
-    color: '#4169E1',
+    color: '#4682B4',
     fogColor: '#333',
     resources: ['fish', 'stone', 'water'],
     isSafe: true,
@@ -25,7 +25,7 @@ const ZONE_CONFIG = {
   },
   [ZONE_TYPES.FOREST]: {
     name: '密林',
-    color: '#228B22',
+    color: '#006400',
     fogColor: '#1a4a1a',
     resources: ['wood', 'herb', 'fruit'],
     isSafe: false,
@@ -33,7 +33,7 @@ const ZONE_CONFIG = {
   },
   [ZONE_TYPES.BAMBOO]: {
     name: '竹林',
-    color: '#32CD32',
+    color: '#6B8E23',
     fogColor: '#1a5a1a',
     resources: ['bamboo', 'fruit'],
     isSafe: false,
@@ -41,7 +41,7 @@ const ZONE_CONFIG = {
   },
   [ZONE_TYPES.REEF]: {
     name: '礁石滩',
-    color: '#696969',
+    color: '#708090',
     fogColor: '#333',
     resources: ['metal', 'shell'],
     isSafe: false,
@@ -117,7 +117,7 @@ class WorldMap {
         endCol: Math.floor(centerX - 4),
         endRow: Math.floor(centerY + 3)
       },
-      revealed: false
+      revealed: true
     })
     
     zones.push({
@@ -129,7 +129,7 @@ class WorldMap {
         endCol: Math.floor(centerX + 3),
         endRow: Math.floor(centerY + 7)
       },
-      revealed: false
+      revealed: true
     })
     
     zones.push({
@@ -141,7 +141,7 @@ class WorldMap {
         endCol: Math.floor(centerX + 8),
         endRow: Math.floor(centerY - 3)
       },
-      revealed: false
+      revealed: true
     })
     
     return zones

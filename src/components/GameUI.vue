@@ -88,6 +88,7 @@
             >
               <div v-if="item" class="slot-content">
                 <span class="item-icon">{{ getItemIcon(item.type) }}</span>
+                <span class="item-name">{{ getItemName(item.type) }}</span>
                 <span class="item-count" v-if="item.quantity > 1">{{ item.quantity }}</span>
                 <div v-if="item.durability !== null" class="durability-bar">
                   <div class="durability-fill" :style="{ width: (item.durability / item.maxDurability) * 100 + '%' }"></div>
@@ -150,7 +151,7 @@
                     class="cost-item"
                     :class="{ insufficient: !inventory.hasItem(material, amount) }"
                   >
-                    {{ getItemIcon(material) }} {{ amount }}
+                    {{ getItemName(material) }}×{{ amount }}
                   </span>
                 </div>
                 <button
@@ -185,7 +186,7 @@
                     class="cost-item"
                     :class="{ insufficient: !inventory.hasItem(material, amount) }"
                   >
-                    {{ getItemIcon(material) }} {{ amount }}
+                    {{ getItemName(material) }}×{{ amount }}
                   </span>
                 </div>
                 <button
@@ -397,6 +398,11 @@ function toggleDiary() {
 function getItemIcon(itemType) {
   const config = RESOURCE_TYPES[itemType]
   return config?.icon || '❓'
+}
+
+function getItemName(itemType) {
+  const config = RESOURCE_TYPES[itemType]
+  return config?.name || itemType
 }
 
 function getBuildingCost(building) {
@@ -717,8 +723,8 @@ watch(() => props.stats.isDead, (isDead) => {
 }
 
 .inventory-slot {
-  width: 70px;
-  height: 70px;
+  width: 80px;
+  height: 80px;
   background: #3a3a4e;
   border: 2px solid #555;
   border-radius: 6px;
@@ -740,19 +746,31 @@ watch(() => props.stats.isDead, (isDead) => {
   width: 100%;
   height: 100%;
   justify-content: center;
+  padding: 4px;
 }
 
 .item-icon {
-  font-size: 28px;
+  font-size: 24px;
+  line-height: 1;
+}
+
+.item-name {
+  font-size: 9px;
+  color: #fff;
+  text-align: center;
+  margin-top: 2px;
+  line-height: 1.1;
+  max-height: 20px;
+  overflow: hidden;
 }
 
 .item-count {
   position: absolute;
-  bottom: 3px;
-  right: 5px;
+  top: 2px;
+  right: 4px;
   font-size: 10px;
   color: #fff;
-  background: rgba(0, 0, 0, 0.5);
+  background: rgba(0, 0, 0, 0.6);
   padding: 1px 4px;
   border-radius: 3px;
 }
@@ -760,8 +778,8 @@ watch(() => props.stats.isDead, (isDead) => {
 .durability-bar {
   position: absolute;
   bottom: 2px;
-  left: 5px;
-  right: 5px;
+  left: 4px;
+  right: 4px;
   height: 4px;
   background: #333;
   border-radius: 2px;
