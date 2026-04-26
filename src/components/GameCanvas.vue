@@ -1,0 +1,335 @@
+<template>
+  <canvas
+    ref="canvas"
+    :width="canvasWidth"
+    :height="canvasHeight"
+    class="game-canvas"
+  ></canvas>
+</template>
+
+<script setup>
+import { ref, onMounted, onUnmounted, watch } from 'vue'
+import { ZONE_TYPES, RESOURCE_TYPES } from '../game/WorldMap.js'
+
+const props = defineProps({
+  worldMap: {
+    type: Object,
+    required: true
+  },
+  player: {
+    type: Object,
+    required: true
+  },
+  dayNightCycle: {
+    type: Object,
+    required: true
+  },
+  gameState: {
+    type: Object,
+    required: true
+  }
+})
+
+const canvas = ref(null)
+const canvasWidth = 800
+const canvasHeight = 600
+let ctx = null
+let animationFrame = null
+let keysPressed = new Set()
+
+const emit = defineEmits(['move', 'gather', 'sleep'])
+
+onMounted(() => {
+  if (canvas.value) {
+    ctx = canvas.value.getContext('2d')
+    startGameLoop()
+    window.addEventListener('keydown', handleKeyDown)
+    window.addEventListener('keyup', handleKeyUp)
+  }
+})
+
+onUnmounted(() => {
+  stopGameLoop()
+  window.removeEventListener('keydown', handleKeyDown)
+  window.removeEventListener('keyup', handleKeyUp)
+})
+
+function handleKeyDown(e) {
+  keysPressed.add(e.key.toLowerCase())
+  
+  if (e.key === ' ' || e.key === 'Space') {
+    e.preventDefault()
+    emit('gather')
+  }
+  
+  if (e.key.toLowerCase() === 'r') {
+    emit('sleep')
+  }
+}
+
+function handleKeyUp(e) {
+  keysPressed.delete(e.key.toLowerCase())
+}
+
+function startGameLoop() {
+  function gameLoop() {
+    handleInput()
+    render()
+    animationFrame = requestAnimationFrame(gameLoop)
+  }
+  gameLoop()
+}
+
+function stopGameLoop() {
+  if (animationFrame) {
+    cancelAnimationFrame(animationFrame)
+  }
+}
+
+function handleInput() {
+  if (props.player.isGathering) return
+  
+  let moved = false
+  if (keysPressed.has('w') || keysPressed.has('arrowup')) {
+    emit('move', 'up')
+    moved = true
+  }
+  if (keysPressed.has('s') || keysPressed.has('arrowdown')) {
+    emit('move', 'down')
+    moved = true
+  }
+  if (keysPressed.has('a') || keysPressed.has('arrowleft')) {
+    emit('move', 'left')
+    moved = true
+  }
+  if (keysPressed.has('d') || keysPressed.has('arrowright')) {
+    emit('move', 'right')
+    moved = true
+  }
+}
+
+function render() {
+  if (!ctx) return
+  
+  ctx.fillStyle = '#1a1a2e'
+  ctx.fillRect(0, 0, canvasWidth, canvasHeight)
+  
+  renderZones()
+  renderResourcePoints()
+  renderFog()
+  renderPlayer()
+  renderGatheringProgress()
+  renderTimeIndicator()
+}
+
+function renderZones() {
+  const tileSize = props.worldMap.tileSize
+  
+  props.worldMap.zones.forEach(zone => {
+    if (!zone.revealed) return
+    
+    const b = zone.bounds
+    const config = props.worldMap.getZoneConfig(zone.type)
+    
+    let color = config.color
+    if (props.dayNightCycle.isNight) {
+      color = darkenColor(color, 0.4)
+    }
+    
+    ctx.fillStyle = color
+    ctx.fillRect(
+      b.startCol * tileSize,
+      b.startRow * tileSize,
+      (b.endCol - b.startCol + 1) * tileSize,
+      (b.endRow - b.startRow + 1) * tileSize
+    )
+    
+    ctx.strokeStyle = 'rgba(255,255,255,0.1)'
+    ctx.lineWidth = 1
+    for (let row = b.startRow; row <= b.endRow; row++) {
+      for (let col = b.startCol; col <= b.endCol; col++) {
+        ctx.strokeRect(col * tileSize, row * tileSize, tileSize, tileSize)
+      }
+    }
+    
+    ctx.fillStyle = 'rgba(255,255,255,0.3)'
+    ctx.font = '14px Microsoft YaHei'
+    ctx.textAlign = 'center'
+    const centerX = (b.startCol + (b.endCol - b.startCol) / 2) * tileSize + tileSize / 2
+    const centerY = (b.startRow + (b.endRow - b.startRow) / 2) * tileSize + tileSize / 2
+    ctx.fillText(config.name, centerX, centerY)
+  })
+}
+
+function renderResourcePoints() {
+  const tileSize = props.worldMap.tileSize
+  
+  props.worldMap.resourcePoints.forEach(point => {
+    if (!props.worldMap.isTileRevealed(point.col, point.row)) return
+    if (point.collected && point.type !== 'shelter') return
+    
+    const x = point.col * tileSize + tileSize / 2
+    const y = point.row * tileSize + tileSize / 2
+    
+    ctx.font = '20px Arial'
+    ctx.textAlign = 'center'
+    ctx.textBaseline = 'middle'
+    
+    let icon = ''
+    switch (point.type) {
+      case 'shelter':
+        icon = '🏕️'
+        break
+      case 'wood':
+        icon = '🌲'
+        break
+      case 'stone':
+        icon = '🪨'
+        break
+      case 'fish':
+        icon = '🐟'
+        break
+      case 'bamboo':
+        icon = '🎋'
+        break
+      case 'fruit':
+        icon = '🍎'
+        break
+      case 'herb':
+        icon = '🌿'
+        break
+      case 'metal':
+        icon = '⚙️'
+        break
+      case 'shell':
+        icon = '🐚'
+        break
+      case 'water':
+        icon = '💧'
+        break
+      default:
+        icon = '❓'
+    }
+    
+    ctx.fillText(icon, x, y)
+  })
+}
+
+function renderFog() {
+  const tileSize = props.worldMap.tileSize
+  
+  for (let row = 0; row < props.worldMap.rows; row++) {
+    for (let col = 0; col < props.worldMap.cols; col++) {
+      if (props.worldMap.fog[row][col]) {
+        ctx.fillStyle = 'rgba(0, 0, 0, 0.85)'
+        ctx.fillRect(col * tileSize, row * tileSize, tileSize, tileSize)
+        
+        ctx.fillStyle = 'rgba(50, 50, 50, 0.5)'
+        ctx.fillRect(col * tileSize + 2, row * tileSize + 2, tileSize - 4, tileSize - 4)
+      }
+    }
+  }
+}
+
+function renderPlayer() {
+  const tileSize = props.worldMap.tileSize
+  const x = props.player.col * tileSize + tileSize / 2
+  const y = props.player.row * tileSize + tileSize / 2
+  
+  ctx.beginPath()
+  ctx.arc(x, y, tileSize / 3, 0, Math.PI * 2)
+  ctx.fillStyle = props.player.isInCamp ? '#FFD700' : '#FF6B6B'
+  ctx.fill()
+  ctx.strokeStyle = '#fff'
+  ctx.lineWidth = 2
+  ctx.stroke()
+  
+  ctx.fillStyle = '#fff'
+  ctx.font = '16px Arial'
+  ctx.textAlign = 'center'
+  ctx.textBaseline = 'middle'
+  
+  let directionIcon = '●'
+  switch (props.player.direction) {
+    case 'up':
+      directionIcon = '▲'
+      break
+    case 'down':
+      directionIcon = '▼'
+      break
+    case 'left':
+      directionIcon = '◀'
+      break
+    case 'right':
+      directionIcon = '▶'
+      break
+  }
+  ctx.fillText(directionIcon, x, y)
+}
+
+function renderGatheringProgress() {
+  if (!props.player.isGathering || !props.player.gatheringTarget) return
+  
+  const tileSize = props.worldMap.tileSize
+  const targetX = props.player.gatheringTarget.col * tileSize
+  const targetY = props.player.gatheringTarget.row * tileSize
+  
+  const barWidth = tileSize
+  const barHeight = 8
+  const barX = targetX
+  const barY = targetY - 15
+  
+  ctx.fillStyle = '#333'
+  ctx.fillRect(barX, barY, barWidth, barHeight)
+  
+  const progress = props.player.gatheringProgress / 100
+  ctx.fillStyle = progress >= 1 ? '#4CAF50' : '#FFD700'
+  ctx.fillRect(barX, barY, barWidth * progress, barHeight)
+  
+  ctx.strokeStyle = '#fff'
+  ctx.lineWidth = 1
+  ctx.strokeRect(barX, barY, barWidth, barHeight)
+}
+
+function renderTimeIndicator() {
+  const timeDisplay = props.dayNightCycle.getTimeDisplay()
+  const day = props.dayNightCycle.getDay()
+  const isNight = props.dayNightCycle.isNight
+  
+  ctx.fillStyle = 'rgba(0, 0, 0, 0.7)'
+  ctx.fillRect(10, 10, 120, 50)
+  
+  ctx.fillStyle = isNight ? '#87CEEB' : '#FFD700'
+  ctx.font = '20px Arial'
+  ctx.textAlign = 'left'
+  ctx.textBaseline = 'top'
+  ctx.fillText(isNight ? '🌙' : '☀️', 20, 18)
+  
+  ctx.fillStyle = '#fff'
+  ctx.font = '12px Microsoft YaHei'
+  ctx.fillText(`第 ${day} 天`, 50, 15)
+  ctx.fillText(timeDisplay, 50, 35)
+}
+
+function darkenColor(color, amount) {
+  const hex = color.replace('#', '')
+  const r = Math.max(0, Math.floor(parseInt(hex.substr(0, 2), 16) * (1 - amount)))
+  const g = Math.max(0, Math.floor(parseInt(hex.substr(2, 2), 16) * (1 - amount)))
+  const b = Math.max(0, Math.floor(parseInt(hex.substr(4, 2), 16) * (1 - amount)))
+  return `rgb(${r}, ${g}, ${b})`
+}
+
+watch(() => props.gameState, () => {
+  if (props.gameState.isPaused) {
+    stopGameLoop()
+  }
+}, { deep: true })
+</script>
+
+<style scoped>
+.game-canvas {
+  display: block;
+  background: #1a1a2e;
+  image-rendering: pixelated;
+}
+</style>
