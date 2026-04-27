@@ -1,70 +1,72 @@
 <template>
   <div class="game-ui">
-    <div class="status-bar-container">
-      <div class="status-bar hunger">
-        <span class="icon">🍖</span>
-        <div class="bar">
-          <div class="fill" :style="{ width: stats.hunger + '%' }"></div>
+    <div class="top-left-panel">
+      <div class="quick-info-row">
+        <div class="info-item">
+          <span>位置: </span>
+          <span class="value">{{ currentZoneName }}</span>
         </div>
-        <span class="value">{{ Math.round(stats.hunger) }}%</span>
+        <div class="info-item">
+          <span>第 </span>
+          <span class="value">{{ dayNightCycle.getDay() }} 天</span>
+          <span> | </span>
+          <span class="value">{{ dayNightCycle.getTimeDisplay() }}</span>
+        </div>
       </div>
-      <div class="status-bar thirst">
-        <span class="icon">💧</span>
-        <div class="bar">
-          <div class="fill" :style="{ width: stats.thirst + '%' }"></div>
+      <div class="status-bar-container">
+        <div class="status-bar hunger">
+          <span class="icon">🍖</span>
+          <div class="bar">
+            <div class="fill" :style="{ width: stats.hunger + '%' }"></div>
+          </div>
+          <span class="value">{{ Math.round(stats.hunger) }}%</span>
         </div>
-        <span class="value">{{ Math.round(stats.thirst) }}%</span>
-      </div>
-      <div class="status-bar spirit">
-        <span class="icon">🧠</span>
-        <div class="bar">
-          <div class="fill" :style="{ width: stats.spirit + '%' }"></div>
+        <div class="status-bar thirst">
+          <span class="icon">💧</span>
+          <div class="bar">
+            <div class="fill" :style="{ width: stats.thirst + '%' }"></div>
+          </div>
+          <span class="value">{{ Math.round(stats.thirst) }}%</span>
         </div>
-        <span class="value">{{ Math.round(stats.spirit) }}%</span>
-      </div>
-      <div class="status-bar health">
-        <span class="icon">❤️</span>
-        <div class="bar">
-          <div class="fill" :style="{ width: stats.health + '%' }"></div>
+        <div class="status-bar spirit">
+          <span class="icon">🧠</span>
+          <div class="bar">
+            <div class="fill" :style="{ width: stats.spirit + '%' }"></div>
+          </div>
+          <span class="value">{{ Math.round(stats.spirit) }}%</span>
         </div>
-        <span class="value">{{ Math.round(stats.health) }}%</span>
-      </div>
-      <div class="status-bar stamina">
-        <span class="icon">⚡</span>
-        <div class="bar">
-          <div class="fill" :style="{ width: stats.stamina + '%' }"></div>
+        <div class="status-bar health">
+          <span class="icon">❤️</span>
+          <div class="bar">
+            <div class="fill" :style="{ width: stats.health + '%' }"></div>
+          </div>
+          <span class="value">{{ Math.round(stats.health) }}%</span>
         </div>
-        <span class="value">{{ Math.round(stats.stamina) }}%</span>
+        <div class="status-bar stamina">
+          <span class="icon">⚡</span>
+          <div class="bar">
+            <div class="fill" :style="{ width: stats.stamina + '%' }"></div>
+          </div>
+          <span class="value">{{ Math.round(stats.stamina) }}%</span>
+        </div>
       </div>
     </div>
 
-    <div class="weather-display">
-      <span class="weather-icon">{{ weatherConfig?.icon }}</span>
-      <span class="weather-name">{{ weatherConfig?.name }}</span>
-    </div>
-
-    <div class="control-buttons">
-      <button @click="toggleInventory" class="btn btn-primary">
-        🎒 背包
-      </button>
-      <button @click="toggleCrafting" class="btn btn-success" :disabled="!player.isInCamp">
-        🔨 建造
-      </button>
-      <button @click="toggleDiary" class="btn btn-info">
-        📖 日记
-      </button>
-    </div>
-
-    <div class="quick-info">
-      <div class="info-item">
-        <span>位置: </span>
-        <span class="value">{{ currentZoneName }}</span>
+    <div class="top-right-panel">
+      <div class="weather-display">
+        <span class="weather-icon">{{ weatherConfig?.icon }}</span>
+        <span class="weather-name">{{ weatherConfig?.name }}</span>
       </div>
-      <div class="info-item">
-        <span>第 </span>
-        <span class="value">{{ dayNightCycle.getDay() }} 天</span>
-        <span> | </span>
-        <span class="value">{{ dayNightCycle.getTimeDisplay() }}</span>
+      <div class="control-buttons">
+        <button @click="toggleInventory" class="btn btn-primary">
+          🎒 背包
+        </button>
+        <button @click="toggleCrafting" class="btn btn-success" :disabled="!player.isInCamp">
+          🔨 建造
+        </button>
+        <button @click="toggleDiary" class="btn btn-info">
+          📖 日记
+        </button>
       </div>
     </div>
 
@@ -502,13 +504,56 @@ watch(() => props.stats.isDead, (isDead) => {
   pointer-events: auto;
 }
 
+.top-left-panel {
+  position: absolute;
+  top: 10px;
+  left: 10px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.quick-info-row {
+  background: rgba(40, 40, 60, 0.9);
+  padding: 8px 15px;
+  border-radius: 10px;
+  color: #fff;
+  display: flex;
+  gap: 20px;
+  font-size: 12px;
+  border: 2px solid rgba(255, 255, 255, 0.15);
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.3);
+}
+
+.quick-info-row .info-item {
+  display: flex;
+  align-items: center;
+}
+
+.quick-info-row .value {
+  color: #FFD54F;
+  font-weight: bold;
+}
+
+.top-right-panel {
+  position: absolute;
+  top: 10px;
+  right: 10px;
+  display: flex;
+  flex-direction: column;
+  gap: 15px;
+  align-items: flex-end;
+}
+
 .status-bar-container {
   display: flex;
   gap: 18px;
   padding: 12px 15px;
-  background: rgba(0, 0, 0, 0.75);
+  background: rgba(40, 40, 60, 0.9);
   flex-wrap: wrap;
-  max-width: calc(100% - 200px);
+  border-radius: 10px;
+  border: 2px solid rgba(255, 255, 255, 0.15);
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.3);
 }
 
 .status-bar {
@@ -553,9 +598,6 @@ watch(() => props.stats.isDead, (isDead) => {
 }
 
 .weather-display {
-  position: absolute;
-  top: 10px;
-  right: 10px;
   background: rgba(40, 40, 60, 0.9);
   padding: 10px 18px;
   border-radius: 10px;
@@ -577,9 +619,6 @@ watch(() => props.stats.isDead, (isDead) => {
 }
 
 .control-buttons {
-  position: absolute;
-  top: 70px;
-  right: 10px;
   display: flex;
   flex-direction: column;
   gap: 10px;
@@ -664,26 +703,6 @@ watch(() => props.stats.isDead, (isDead) => {
 .btn-large {
   padding: 12px 30px;
   font-size: 14px;
-}
-
-.quick-info {
-  position: absolute;
-  bottom: 10px;
-  left: 10px;
-  background: rgba(40, 40, 60, 0.9);
-  padding: 10px 18px;
-  border-radius: 10px;
-  color: #fff;
-  display: flex;
-  gap: 18px;
-  font-size: 12px;
-  border: 2px solid rgba(255, 255, 255, 0.15);
-  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.3);
-}
-
-.quick-info .value {
-  color: #FFD54F;
-  font-weight: bold;
 }
 
 .hint-box {

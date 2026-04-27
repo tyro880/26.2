@@ -334,6 +334,7 @@ function handleEventChoice(optionId) {
 
     if (result.encounter) {
       startCombat(result.encounterType)
+      return
     }
   }
 
