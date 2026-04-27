@@ -50,13 +50,13 @@ const ZONE_CONFIG = {
 }
 
 const RESOURCE_TYPES = {
-  wood: { name: '木材', icon: '🪵', stackable: true, maxStack: 99 },
-  stone: { name: '石头', icon: '🪨', stackable: true, maxStack: 99 },
+  wood: { name: '木材', icon: '🪵', iconType: 'block', blockColor: '#8B4513', stackable: true, maxStack: 99 },
+  stone: { name: '石头', icon: '🪨', iconType: 'block', blockColor: '#808080', stackable: true, maxStack: 99 },
   bamboo: { name: '竹子', icon: '🎋', stackable: true, maxStack: 99 },
   metal: { name: '金属碎片', icon: '⚙️', stackable: true, maxStack: 99 },
   fish: { name: '鱼', icon: '🐟', stackable: true, maxStack: 20 },
-  fruit: { name: '野果', icon: '🍎', stackable: true, maxStack: 30 },
-  herb: { name: '草药', icon: '🌿', stackable: true, maxStack: 20 },
+  fruit: { name: '野果', icon: '🍎', iconType: 'circle', blockColor: '#FF6347', stackable: true, maxStack: 30 },
+  herb: { name: '草药', icon: '🌿', iconType: 'leaf', blockColor: '#32CD32', stackable: true, maxStack: 20 },
   water: { name: '淡水', icon: '💧', stackable: true, maxStack: 50 },
   shell: { name: '贝壳', icon: '🐚', stackable: true, maxStack: 50 },
   stone_axe: { name: '石斧', icon: '🪓', stackable: false, durability: 20, type: 'tool' },

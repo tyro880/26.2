@@ -87,7 +87,13 @@
               :class="{ empty: !item }"
             >
               <div v-if="item" class="slot-content">
-                <span class="item-icon">{{ getItemIcon(item.type) }}</span>
+                <span 
+                  v-if="hasBlockIcon(item.type)" 
+                  class="item-block-icon" 
+                  :class="getIconTypeClass(item.type)"
+                  :style="{ backgroundColor: getBlockColor(item.type) }"
+                ></span>
+                <span v-else class="item-icon">{{ getItemIcon(item.type) }}</span>
                 <span class="item-name">{{ getItemName(item.type) }}</span>
                 <span class="item-count" v-if="item.quantity > 1">{{ item.quantity }}</span>
                 <div v-if="item.durability !== null" class="durability-bar">
@@ -405,6 +411,21 @@ function getItemName(itemType) {
   return config?.name || itemType
 }
 
+function hasBlockIcon(itemType) {
+  const config = RESOURCE_TYPES[itemType]
+  return config?.iconType !== undefined
+}
+
+function getIconTypeClass(itemType) {
+  const config = RESOURCE_TYPES[itemType]
+  return config?.iconType || ''
+}
+
+function getBlockColor(itemType) {
+  const config = RESOURCE_TYPES[itemType]
+  return config?.blockColor || '#808080'
+}
+
 function getBuildingCost(building) {
   if (!building.built) {
     return building.cost
@@ -483,43 +504,46 @@ watch(() => props.stats.isDead, (isDead) => {
 
 .status-bar-container {
   display: flex;
-  gap: 10px;
-  padding: 10px;
-  background: rgba(0, 0, 0, 0.7);
+  gap: 18px;
+  padding: 12px 15px;
+  background: rgba(0, 0, 0, 0.75);
   flex-wrap: wrap;
+  max-width: calc(100% - 200px);
 }
 
 .status-bar {
   display: flex;
   align-items: center;
-  gap: 5px;
-  min-width: 120px;
+  gap: 8px;
+  min-width: 130px;
 }
 
 .status-bar .icon {
-  font-size: 16px;
-  width: 20px;
+  font-size: 18px;
+  width: 22px;
   text-align: center;
 }
 
 .status-bar .bar {
   flex: 1;
-  height: 12px;
-  background: #333;
-  border-radius: 6px;
+  height: 14px;
+  background: #4a4a5a;
+  border-radius: 7px;
   overflow: hidden;
+  border: 1px solid #5a5a6a;
 }
 
 .status-bar .fill {
   height: 100%;
   transition: width 0.3s ease;
+  box-shadow: inset 0 1px 2px rgba(255, 255, 255, 0.3);
 }
 
-.hunger .fill { background: #FF9800; }
-.thirst .fill { background: #2196F3; }
-.spirit .fill { background: #9C27B0; }
-.health .fill { background: #F44336; }
-.stamina .fill { background: #FFEB3B; }
+.hunger .fill { background: #FFB74D; }
+.thirst .fill { background: #64B5F6; }
+.spirit .fill { background: #BA68C8; }
+.health .fill { background: #EF5350; }
+.stamina .fill { background: #FFF176; }
 
 .status-bar .value {
   color: #fff;
@@ -532,40 +556,44 @@ watch(() => props.stats.isDead, (isDead) => {
   position: absolute;
   top: 10px;
   right: 10px;
-  background: rgba(0, 0, 0, 0.7);
-  padding: 8px 15px;
-  border-radius: 5px;
+  background: rgba(40, 40, 60, 0.9);
+  padding: 10px 18px;
+  border-radius: 10px;
   color: #fff;
   display: flex;
   align-items: center;
-  gap: 8px;
+  gap: 10px;
+  border: 2px solid rgba(255, 255, 255, 0.15);
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.3);
 }
 
 .weather-icon {
-  font-size: 20px;
+  font-size: 22px;
 }
 
 .weather-name {
   font-size: 12px;
+  font-weight: 500;
 }
 
 .control-buttons {
   position: absolute;
-  top: 60px;
+  top: 70px;
   right: 10px;
   display: flex;
   flex-direction: column;
-  gap: 8px;
+  gap: 10px;
 }
 
 .btn {
   padding: 8px 16px;
-  border: none;
-  border-radius: 4px;
+  border: 2px solid rgba(255, 255, 255, 0.3);
+  border-radius: 8px;
   cursor: pointer;
   font-size: 12px;
   font-family: inherit;
   transition: all 0.2s;
+  box-shadow: 0 2px 4px rgba(0, 0, 0, 0.2);
 }
 
 .btn:disabled {
@@ -574,40 +602,58 @@ watch(() => props.stats.isDead, (isDead) => {
 }
 
 .btn-primary {
-  background: #2196F3;
+  background: #42A5F5;
   color: white;
+  border-color: #1E88E5;
 }
 
 .btn-primary:hover:not(:disabled) {
-  background: #1976D2;
+  background: #1E88E5;
+  border-color: #1565C0;
 }
 
 .btn-success {
-  background: #4CAF50;
+  background: #66BB6A;
   color: white;
+  border-color: #43A047;
 }
 
 .btn-success:hover:not(:disabled) {
-  background: #388E3C;
+  background: #43A047;
+  border-color: #2E7D32;
 }
 
 .btn-info {
-  background: #9C27B0;
+  background: #AB47BC;
   color: white;
+  border-color: #8E24AA;
 }
 
 .btn-info:hover:not(:disabled) {
-  background: #7B1FA2;
+  background: #8E24AA;
+  border-color: #6A1B9A;
 }
 
 .btn-danger {
-  background: #F44336;
+  background: #EF5350;
   color: white;
+  border-color: #E53935;
+}
+
+.btn-danger:hover:not(:disabled) {
+  background: #E53935;
+  border-color: #C62828;
 }
 
 .btn-warning {
-  background: #FF9800;
+  background: #FFA726;
   color: white;
+  border-color: #FB8C00;
+}
+
+.btn-warning:hover:not(:disabled) {
+  background: #FB8C00;
+  border-color: #F57C00;
 }
 
 .btn-small {
@@ -624,17 +670,19 @@ watch(() => props.stats.isDead, (isDead) => {
   position: absolute;
   bottom: 10px;
   left: 10px;
-  background: rgba(0, 0, 0, 0.7);
-  padding: 8px 15px;
-  border-radius: 5px;
+  background: rgba(40, 40, 60, 0.9);
+  padding: 10px 18px;
+  border-radius: 10px;
   color: #fff;
   display: flex;
-  gap: 15px;
+  gap: 18px;
   font-size: 12px;
+  border: 2px solid rgba(255, 255, 255, 0.15);
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.3);
 }
 
 .quick-info .value {
-  color: #FFD700;
+  color: #FFD54F;
   font-weight: bold;
 }
 
@@ -642,11 +690,13 @@ watch(() => props.stats.isDead, (isDead) => {
   position: absolute;
   bottom: 10px;
   right: 10px;
-  background: rgba(0, 0, 0, 0.7);
-  padding: 8px 15px;
-  border-radius: 5px;
-  color: #aaa;
+  background: rgba(40, 40, 60, 0.9);
+  padding: 10px 18px;
+  border-radius: 10px;
+  color: #ccc;
   font-size: 11px;
+  border: 2px solid rgba(255, 255, 255, 0.15);
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.3);
 }
 
 .modal-overlay {
@@ -655,7 +705,7 @@ watch(() => props.stats.isDead, (isDead) => {
   left: 0;
   right: 0;
   bottom: 0;
-  background: rgba(0, 0, 0, 0.7);
+  background: rgba(0, 0, 0, 0.92);
   display: flex;
   align-items: center;
   justify-content: center;
@@ -663,13 +713,14 @@ watch(() => props.stats.isDead, (isDead) => {
 }
 
 .modal {
-  background: #2a2a3e;
-  border-radius: 8px;
+  background: #3a3a4e;
+  border-radius: 16px;
   max-height: 80vh;
   max-width: 90vw;
   display: flex;
   flex-direction: column;
   color: #fff;
+  border: 2px solid #5a5a7e;
 }
 
 .modal-header {
@@ -752,6 +803,40 @@ watch(() => props.stats.isDead, (isDead) => {
 .item-icon {
   font-size: 24px;
   line-height: 1;
+}
+
+.item-block-icon {
+  width: 32px;
+  height: 32px;
+  border: 2px solid rgba(255, 255, 255, 0.3);
+  box-shadow: 0 2px 4px rgba(0, 0, 0, 0.3), inset 0 1px 2px rgba(255, 255, 255, 0.2);
+}
+
+.item-block-icon.block {
+  border-radius: 4px;
+  transform: rotate(-2deg);
+}
+
+.item-block-icon.circle {
+  border-radius: 50%;
+}
+
+.item-block-icon.leaf {
+  border-radius: 0 50% 50% 50%;
+  transform: rotate(45deg);
+  position: relative;
+}
+
+.item-block-icon.leaf::before {
+  content: '';
+  position: absolute;
+  top: -2px;
+  left: 50%;
+  width: 3px;
+  height: 10px;
+  background: rgba(255, 255, 255, 0.5);
+  transform: rotate(-45deg) translateX(-50%);
+  border-radius: 2px;
 }
 
 .item-name {
