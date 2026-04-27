@@ -10,6 +10,7 @@
 <script setup>
 import { ref, onMounted, onUnmounted, watch, nextTick } from 'vue'
 import { ZONE_TYPES, RESOURCE_TYPES } from '../game/WorldMap.js'
+import { ANIMAL_TYPES } from '../game/AnimalSystem.js'
 
 const props = defineProps({
   worldMap: {
@@ -27,6 +28,10 @@ const props = defineProps({
   gameState: {
     type: Object,
     required: true
+  },
+  animalSystem: {
+    type: Object,
+    default: null
   }
 })
 
@@ -38,7 +43,7 @@ let animationFrame = null
 let keysPressed = new Set()
 let isLoopRunning = false
 
-const emit = defineEmits(['move', 'gather', 'sleep'])
+const emit = defineEmits(['move', 'gather', 'sleep', 'catchRabbit', 'attackWolf'])
 
 function initCanvas() {
   if (canvas.value) {
@@ -94,6 +99,31 @@ function handleKeyDown(e) {
   
   if (e.key === ' ' || e.key === 'Space') {
     e.preventDefault()
+    if (props.animalSystem) {
+      const animals = props.animalSystem.getVisibleAnimals(props.worldMap)
+      let hasWolfNearby = false
+      let hasRabbitNearby = false
+      
+      for (const animal of animals) {
+        const distance = Math.abs(animal.col - props.player.col) + Math.abs(animal.row - props.player.row)
+        if (animal.type === 'wolf' && distance <= 2) {
+          hasWolfNearby = true
+        }
+        if (animal.type === 'rabbit' && distance <= 1) {
+          hasRabbitNearby = true
+        }
+      }
+      
+      if (hasWolfNearby) {
+        emit('attackWolf')
+        return
+      }
+      
+      if (hasRabbitNearby) {
+        emit('catchRabbit')
+        return
+      }
+    }
     emit('gather')
   }
   
@@ -157,6 +187,7 @@ function render() {
   try {
     renderZones()
     renderResourcePoints()
+    renderAnimals()
     renderFog()
     renderPlayer()
     renderGatheringProgress()
@@ -309,6 +340,78 @@ function renderPlayer() {
       break
   }
   ctx.fillText(directionIcon, x, y)
+}
+
+function renderAnimals() {
+  if (!props.animalSystem) return
+  
+  const tileSize = props.worldMap.tileSize
+  const visibleAnimals = props.animalSystem.getVisibleAnimals(props.worldMap)
+  
+  visibleAnimals.forEach(animal => {
+    if (!animal.isAlive) return
+    
+    const x = animal.col * tileSize + tileSize / 2
+    const y = animal.row * tileSize + tileSize / 2
+    const radius = tileSize / 3
+    
+    if (animal.shape === 'circle') {
+      ctx.beginPath()
+      ctx.arc(x, y, radius, 0, Math.PI * 2)
+      ctx.fillStyle = animal.color
+      ctx.fill()
+      ctx.strokeStyle = animal.borderColor
+      ctx.lineWidth = 2
+      ctx.stroke()
+      
+      ctx.fillStyle = '#333'
+      ctx.beginPath()
+      ctx.arc(x - 3, y - 2, 2, 0, Math.PI * 2)
+      ctx.arc(x + 3, y - 2, 2, 0, Math.PI * 2)
+      ctx.fill()
+      
+      ctx.fillStyle = '#FFB6C1'
+      ctx.beginPath()
+      ctx.ellipse(x - 6, y - radius + 2, 3, 5, -0.3, 0, Math.PI * 2)
+      ctx.ellipse(x + 6, y - radius + 2, 3, 5, 0.3, 0, Math.PI * 2)
+      ctx.fill()
+    } else if (animal.shape === 'triangle') {
+      ctx.beginPath()
+      ctx.moveTo(x, y - radius)
+      ctx.lineTo(x - radius, y + radius * 0.8)
+      ctx.lineTo(x + radius, y + radius * 0.8)
+      ctx.closePath()
+      ctx.fillStyle = animal.color
+      ctx.fill()
+      ctx.strokeStyle = animal.borderColor
+      ctx.lineWidth = 2
+      ctx.stroke()
+      
+      ctx.fillStyle = '#FF4444'
+      ctx.beginPath()
+      ctx.arc(x - 4, y - 2, 2, 0, Math.PI * 2)
+      ctx.arc(x + 4, y - 2, 2, 0, Math.PI * 2)
+      ctx.fill()
+      
+      if (animal.health < animal.maxHealth) {
+        const barWidth = tileSize
+        const barHeight = 5
+        const barX = x - barWidth / 2
+        const barY = y - radius - 10
+        
+        ctx.fillStyle = '#333'
+        ctx.fillRect(barX, barY, barWidth, barHeight)
+        
+        const healthPercent = animal.health / animal.maxHealth
+        ctx.fillStyle = '#FF4444'
+        ctx.fillRect(barX, barY, barWidth * healthPercent, barHeight)
+        
+        ctx.strokeStyle = '#fff'
+        ctx.lineWidth = 1
+        ctx.strokeRect(barX, barY, barWidth, barHeight)
+      }
+    }
+  })
 }
 
 function renderGatheringProgress() {

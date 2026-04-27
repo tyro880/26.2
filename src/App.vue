@@ -6,9 +6,12 @@
         :player="player"
         :dayNightCycle="dayNightCycle"
         :gameState="gameState"
+        :animalSystem="animalSystem"
         @move="handleMove"
         @gather="handleGather"
         @sleep="handleSleep"
+        @catchRabbit="handleCatchRabbit"
+        @attackWolf="handleAttackWolf"
       />
     </div>
     <GameUI
@@ -43,6 +46,7 @@ import { CraftingSystem } from './game/CraftingSystem.js'
 import { ExploreSystem } from './game/ExploreSystem.js'
 import { EventEngine } from './game/EventEngine.js'
 import { DayNightCycle } from './game/DayNightCycle.js'
+import { AnimalSystem } from './game/AnimalSystem.js'
 
 function initGameData() {
   const wm = new WorldMap()
@@ -53,6 +57,7 @@ function initGameData() {
   const es = new ExploreSystem()
   const ee = new EventEngine()
   const dnc = new DayNightCycle()
+  const as = new AnimalSystem(3)
 
   inv.addItem('wood', 5)
   inv.addItem('stone', 3)
@@ -68,7 +73,8 @@ function initGameData() {
     craftingSystem: cs,
     exploreSystem: es,
     eventEngine: ee,
-    dayNightCycle: dnc
+    dayNightCycle: dnc,
+    animalSystem: as
   }
 }
 
@@ -82,6 +88,7 @@ const craftingSystem = ref(initialData.craftingSystem)
 const exploreSystem = ref(initialData.exploreSystem)
 const eventEngine = ref(initialData.eventEngine)
 const dayNightCycle = ref(initialData.dayNightCycle)
+const animalSystem = ref(initialData.animalSystem)
 
 const gameState = reactive({
   isPaused: false,
@@ -111,6 +118,7 @@ function initGame() {
   exploreSystem.value = newData.exploreSystem
   eventEngine.value = newData.eventEngine
   dayNightCycle.value = newData.dayNightCycle
+  animalSystem.value = newData.animalSystem
 
   resetDailyData()
   gameState.isGameOver = false
@@ -160,6 +168,19 @@ function updateGame() {
     if (gatherResult && gatherResult.complete) {
       handleGatherComplete(gatherResult)
     }
+  }
+
+  const currentTime = Date.now()
+  const animalResult = animalSystem.value.update(
+    player.value,
+    worldMap.value,
+    survivalStats.value,
+    inventory.value,
+    currentTime
+  )
+
+  if (animalResult && animalResult.damageTaken > 0) {
+    addDailyAction(`被狼攻击，受到 ${animalResult.damageTaken} 点伤害`)
   }
 
   if (survivalStats.value.isDead) {
@@ -245,6 +266,37 @@ function handleGatherComplete(result) {
 
   if (Math.random() < 0.15) {
     triggerRandomEvent()
+  }
+}
+
+function handleCatchRabbit() {
+  const result = animalSystem.value.tryCatchRabbit(player.value, inventory.value)
+  
+  if (result.success) {
+    addDailyAction('捕获了一只兔子')
+    result.loot.forEach(item => {
+      addResourceGathered(item.type, item.quantity)
+    })
+  }
+}
+
+function handleAttackWolf() {
+  const result = animalSystem.value.attackWolf(player.value, inventory.value, survivalStats.value)
+  
+  if (result.success) {
+    if (result.killed) {
+      addDailyAction('击败了一只狼')
+      result.loot.forEach(item => {
+        addResourceGathered(item.type, item.quantity)
+      })
+      if (result.toolBroken) {
+        addDailyAction('石斧在战斗中损坏了')
+      }
+    } else {
+      addDailyAction(`攻击了狼，造成 ${Math.round(result.damageDealt)} 点伤害，狼还剩 ${Math.round(result.remainingHealth)} 生命值`)
+    }
+  } else {
+    console.log(result.reason)
   }
 }
 

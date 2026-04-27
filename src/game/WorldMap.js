@@ -62,7 +62,9 @@ const RESOURCE_TYPES = {
   stone_axe: { name: '石斧', icon: '🪓', stackable: false, durability: 20, type: 'tool' },
   fish_spear: { name: '鱼叉', icon: '🔱', stackable: false, durability: 15, type: 'tool' },
   rope: { name: '绳索', icon: '🪢', stackable: true, maxStack: 20 },
-  container: { name: '竹制容器', icon: '🎍', stackable: true, maxStack: 10 }
+  container: { name: '竹制容器', icon: '🎍', stackable: true, maxStack: 10 },
+  raw_meat: { name: '生肉', icon: '🥩', stackable: true, maxStack: 20 },
+  animal_hide: { name: '兽皮', icon: '🦊', stackable: true, maxStack: 10 }
 }
 
 class WorldMap {
